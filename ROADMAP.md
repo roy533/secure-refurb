@@ -64,20 +64,40 @@ Physical validation completed on November 17, 2026 on a refurbished ThinkPad T14
 
 Completed on November 23, 2026. See README.md for validation details.
 
-## Next: Firewall check
-- [ ] Add an Ubuntu firewall-status check.
-- [ ] Include its status and supporting evidence in the JSON report.
-- [ ] Handle unavailable commands and permission errors.
-- [ ] Add automated tests and validate on the ThinkPad. 
+## Completed: UFW firewall status check
+- [x] Implement read-only UFW firewall status detection.
+- [x] Identify active and inactive firewall states.
+- [x] Capture command output as supporting evidence.
+- [x] Handle insufficient permissions, missing executables,
+      timeouts, and unexpected output.
+- [x] Include firewall status in the JSON report.
+- [x] Add unit tests for inactive UFW and permission denial.
+- [x] Validate report generation on physical Ubuntu hardware.
+- [x] Pass all 20 unit tests on Ubuntu 26.04.1 LTS.
+- [x] Merge the feature through GitHub pull request #2.
 
-## Planned: Mac and ThinkPad development
+Completed on December 23, 2026. See README.md for validation details.
 
+## Ongoing: Mac and ThinkPad development
+- [x] Establish SSH connectivity between macOS and Ubuntu.
+- [x] Run Python unit tests remotely from the Mac.
+- [x] Generate JSON reports remotely on the ThinkPad.
+- [x] Configure VS Code Remote SSH.
+- [x] Publish a feature branch through VS Code.
+- [x] Complete a GitHub pull request and merge workflow.
 - [ ] Simplify SSH access with a ThinkPad host alias.
-- [ ] Run Ubuntu tests from the Mac and capture terminal output.
-- [ ] Generate reports remotely and copy dated versions to the Mac.
-- [ ] Document the commands and report-storage locations.
-- [ ] Evaluate VS Code Remote SSH.
+- [ ] Copy dated reports from the ThinkPad to the Mac.
+- [ ] Document remote commands and report storage locations.
 - [ ] Combine report generation and retrieval into one command.
+
+## Next: Expanded firewall testing
+
+- [ ] Add a unit test for active UFW.
+- [ ] Test missing UFW executables.
+- [ ] Test subprocess timeouts.
+- [ ] Test unexpected command output.
+- [ ] Verify consistent JSON structure across failure cases.
+- [ ] Automate unit testing using GitHub Actions.
 
 ## Planned: additional security checks
 - [ ] Add selected SSH configuration checks.
@@ -91,7 +111,7 @@ Completed on November 23, 2026. See README.md for validation details.
 - [ ] Record a short demonstration on Ubuntu hardware.
 - [ ] Publish a tagged release.
 
-# Possible future work
+## Possible future work
 
 These ideas are outside the first-release scope:
 
