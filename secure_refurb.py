@@ -5,6 +5,8 @@ import json
 import sys
 import argparse
 import math
+import os
+import subprocess
 def check_disk_space(path=".", minimum_free_gib=20):
     try:
         disk = shutil.disk_usage(path)
@@ -63,6 +65,49 @@ def non_negative_finite_gib(value):
         raise argparse.ArgumentTypeError("must be a finite non-negative number")
     return number
 
+def check_firewall_status():
+    try:
+        result = subprocess.run(
+            ["ufw", "status"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            env={**os.environ, "LC_ALL": "C"},
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return {
+            "status": None,
+            "evidence": "",
+            "error": str(error)
+        }
+    evidence = result.stdout
+    if result.returncode != 0:
+        error = result.stderr.strip() or f"ufw exited with return code {result.returncode}"
+        return {
+            "status": None,
+            "evidence": evidence,
+            "error": error
+        }
+
+    status_line = evidence.partition("\n")[0].strip()
+    if status_line == "Status: active":
+        return {
+            "status": "active",
+            "evidence": evidence,
+            "error": None
+        }
+    if status_line == "Status: inactive":
+        return {
+            "status": "inactive",
+            "evidence": evidence,
+            "error": None
+        }
+    return {
+        "status": None,
+        "evidence": evidence,
+        "error": f"Unexpected ufw status output: {status_line}"
+    }
+
 def main():
     parser = argparse.ArgumentParser(description="Check computer readiness and generate JSON report.")
     parser.add_argument("--path", default=".", help="Path to check disk space")
@@ -102,7 +147,8 @@ def main():
         "processor_architecture": platform.machine(),
         "python_version": platform.python_version(),
         "disk_space": disk_result,
-        "memory_result": memory_result
+        "memory_result": memory_result,
+        "firewall_status": check_firewall_status()
     }
 
     try:

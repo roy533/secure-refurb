@@ -1,4 +1,5 @@
 import json
+import secure_refurb
 import subprocess
 import sys
 import tempfile
@@ -198,6 +199,35 @@ class TestCheckMemoryCapacity(unittest.TestCase):
         self.assertEqual(result["minimum_gib"], 8.0)
         self.assertTrue(result["passed"])
         self.assertIsNone(result["error"])
+
+class TestCheckFirewallStatus(unittest.TestCase):
+    def test_firewall_status(self):
+        response = subprocess.CompletedProcess(
+            args=["ufw", "status"],
+            returncode=0,
+            stdout="Status: inactive\n",
+            stderr=""
+        )
+        with patch("subprocess.run", return_value=response):
+            result = secure_refurb.check_firewall_status()
+
+        self.assertEqual(result["status"], "inactive")
+        self.assertEqual(result["evidence"], "Status: inactive\n")
+        self.assertEqual(result["error"], None)
+
+    def test_ufw_requires_root(self):
+        response = subprocess.CompletedProcess(
+            args=["ufw", "status"],
+            returncode=1,
+            stdout="",
+            stderr="ERROR: You need to be root to run this program\n"
+        )
+        with patch("subprocess.run", return_value=response):
+            result = secure_refurb.check_firewall_status()
+
+        self.assertEqual(result["status"], None)
+        self.assertEqual(result["evidence"], "")
+        self.assertEqual(result["error"], "ERROR: You need to be root to run this program")
 
 if __name__ == "__main__":
     unittest.main()
