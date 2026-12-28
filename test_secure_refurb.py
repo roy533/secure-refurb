@@ -229,5 +229,73 @@ class TestCheckFirewallStatus(unittest.TestCase):
         self.assertEqual(result["evidence"], "")
         self.assertEqual(result["error"], "ERROR: You need to be root to run this program")
 
+    def test_active_ufw_preserves_rules_as_evidence(self):
+        output = (
+            "Status: active\n\n"
+            "To     Action   From\n"
+            "22/tcp ALLOW    Anywhere\n"
+        )
+
+        response = subprocess.CompletedProcess(
+            args=["ufw", "status"],
+            returncode=0,
+            stdout=output,
+            stderr=""
+        )
+
+        with patch("secure_refurb.subprocess.run", return_value=response) as run:
+            result = secure_refurb.check_firewall_status()
+
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0], ["ufw", "status"])
+        self.assertEqual(result["status"], "active")
+        self.assertEqual(result["evidence"], output)
+        self.assertIsNone(result["error"])
+
+    def test_missing_ufw_returns_unknown(self):
+        with patch("secure_refurb.subprocess.run",
+                   side_effect=FileNotFoundError("ufw not found")):
+            result = secure_refurb.check_firewall_status()
+
+        self.assertIsNone(result["status"])
+        self.assertEqual(result["evidence"], "")
+        self.assertEqual(result["error"], "ufw not found")
+
+    def test_ufw_timeout_returns_unknown(self):
+        error = subprocess.TimeoutExpired(
+            cmd=["ufw", "status"],
+            timeout=5
+        )
+
+        with patch("secure_refurb.subprocess.run",
+                   side_effect=error) as run:
+            result = secure_refurb.check_firewall_status()
+
+        run.assert_called_once()
+        self.assertEqual(run.call_args.kwargs["timeout"], 5)
+        self.assertIsNone(result["status"])
+        self.assertEqual(result["evidence"], "")
+        self.assertEqual(result["error"], str(error))
+
+    def test_unrecognized_ufw_output_returns_unknown(self):
+        output = "Status: unknown\n"
+
+        response = subprocess.CompletedProcess(
+            args=["ufw", "status"],
+            returncode=0,
+            stdout=output,
+            stderr=""
+        )
+
+        with patch("secure_refurb.subprocess.run", return_value=response):
+            result = secure_refurb.check_firewall_status()
+
+        self.assertIsNone(result["status"])
+        self.assertEqual(result["evidence"], output)
+        self.assertEqual(
+            result["error"],
+            "Unexpected ufw status output: Status: unknown"
+        )
+
 if __name__ == "__main__":
     unittest.main()
